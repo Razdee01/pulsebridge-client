@@ -1,6 +1,6 @@
 "use client";
 
-import { useSession } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { signOut } from "better-auth/api";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,7 +27,7 @@ export function Navbar() {
     try {
       setSigningOut(true);
       setMenuOpen(false);
-      await signOut();
+      await authClient.signOut();
       router.push("/login");
       router.refresh();
     } finally {
