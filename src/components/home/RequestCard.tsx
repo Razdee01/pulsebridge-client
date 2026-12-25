@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { PublicDonationRequest } from "@/types/donation";
+import { DonationRequest } from "@/types/donation";
 
-export function RequestCard({ item }: { item: PublicDonationRequest }) {
+export function RequestCard({ item }: { item: DonationRequest }) {
   return (
     <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="space-y-2">
@@ -19,13 +19,13 @@ export function RequestCard({ item }: { item: PublicDonationRequest }) {
         <p className="text-sm text-slate-600">
           {item.district}, {item.upazila}
         </p>
-        <p className="line-clamp-2 text-sm text-slate-500">{item.message}</p>
+        <p className="line-clamp-2 text-sm text-slate-500">{item.notes}</p>
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-        <span>
+        {/* <span>
           {item.donationDate} · {item.donationTime}
-        </span>
+        </span> */}
         <Link
           href={`/requests/${item._id}`}
           className="font-semibold text-rose-600 hover:underline"

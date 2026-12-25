@@ -1,7 +1,7 @@
 "use client";
 
 import { authClient, useSession } from "@/lib/auth-client";
-import { signOut } from "better-auth/api";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
