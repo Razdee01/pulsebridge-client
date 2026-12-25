@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type BloodGroup = "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
-type RequestStatus = "pending" | "in_progress" | "fulfilled" | "cancelled";
+type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
 
 interface BloodRequest {
   _id: string;
-  patientName: string;
+  recipientName?: string;
+  patientName?: string;
   bloodGroup: BloodGroup;
-  unitsNeeded: number;
+  unitsNeeded?: number;
   hospitalName: string;
   district: string;
   upazila?: string;
   urgency?: "normal" | "urgent" | "critical";
   status: RequestStatus;
+  message?: string;
   notes?: string;
   createdAt?: string;
 }
@@ -31,14 +33,15 @@ const BLOOD_GROUPS: BloodGroup[] = [
   "O-",
 ];
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const PAGE_SIZE = 10;
 
 function statusBadgeClasses(status: RequestStatus) {
   switch (status) {
     case "pending":
       return "bg-rose-50 text-rose-700 border-rose-200";
-    case "in_progress":
+    case "inprogress":
       return "bg-amber-50 text-amber-800 border-amber-200";
-    case "fulfilled":
+    case "done":
       return "bg-emerald-50 text-emerald-700 border-emerald-200";
     default:
       return "bg-slate-100 text-slate-600 border-slate-200";
@@ -49,6 +52,8 @@ export default function RequestsPage() {
   const [requests, setRequests] = useState<BloodRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const [bloodGroup, setBloodGroup] = useState<string>("ALL");
   const [status, setStatus] = useState<string>("ALL");
@@ -61,10 +66,21 @@ export default function RequestsPage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/requests`, {
-          credentials: "include",
-          cache: "no-store",
+        const params = new URLSearchParams({
+          page: String(page),
+          limit: String(PAGE_SIZE),
         });
+        if (bloodGroup !== "ALL") params.set("bloodGroup", bloodGroup);
+        if (status !== "ALL") params.set("status", status);
+        if (district.trim()) params.set("district", district.trim());
+
+        const res = await fetch(
+          `${API_URL}/api/requests?${params.toString()}`,
+          {
+            credentials: "include",
+            cache: "no-store",
+          },
+        );
 
         if (!res.ok) {
           throw new Error(`Failed to fetch requests (${res.status})`);
@@ -74,7 +90,13 @@ export default function RequestsPage() {
         const list = Array.isArray(data)
           ? data
           : (data.requests ?? data.data ?? []);
-        if (active) setRequests(list);
+        if (!active) return;
+        setRequests(list);
+        setTotalPages(
+          data.pagination?.totalPages > 0
+            ? data.pagination.totalPages
+            : 1,
+        );
       } catch (err) {
         if (active) {
           setError(
@@ -92,21 +114,7 @@ export default function RequestsPage() {
     return () => {
       active = false;
     };
-  }, []);
-
-  const filtered = useMemo(() => {
-    const q = district.trim().toLowerCase();
-    return requests.filter((item) => {
-      if (bloodGroup !== "ALL" && item.bloodGroup !== bloodGroup) return false;
-      if (status !== "ALL" && item.status !== status) return false;
-      if (q) {
-        const hay =
-          `${item.district} ${item.upazila ?? ""} ${item.hospitalName}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [requests, bloodGroup, status, district]);
+  }, [page, bloodGroup, status, district]);
 
   return (
     <main className="min-h-[calc(100vh-4rem)] w-full bg-[#f8fafc] text-slate-900">
@@ -144,7 +152,10 @@ export default function RequestsPage() {
             <select
               id="filter-blood"
               value={bloodGroup}
-              onChange={(e) => setBloodGroup(e.target.value)}
+              onChange={(e) => {
+                setBloodGroup(e.target.value);
+                setPage(1);
+              }}
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-rose-500"
             >
               <option value="ALL">All groups</option>
@@ -166,14 +177,17 @@ export default function RequestsPage() {
             <select
               id="filter-status"
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-rose-500"
             >
               <option value="ALL">All statuses</option>
               <option value="pending">Pending</option>
-              <option value="in_progress">In Progress</option>
-              <option value="fulfilled">Fulfilled</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="inprogress">In Progress</option>
+              <option value="done">Done</option>
+              <option value="canceled">Canceled</option>
             </select>
           </div>
 
@@ -188,7 +202,10 @@ export default function RequestsPage() {
               id="filter-district"
               type="text"
               value={district}
-              onChange={(e) => setDistrict(e.target.value)}
+              onChange={(e) => {
+                setDistrict(e.target.value);
+                setPage(1);
+              }}
               placeholder="e.g. Dhaka, Shahbagh, Square"
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-rose-500"
             />
@@ -216,7 +233,7 @@ export default function RequestsPage() {
           </div>
         )}
 
-        {!loading && !error && filtered.length === 0 && (
+        {!loading && !error && requests.length === 0 && (
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-10 text-center">
             <p className="text-base font-semibold text-slate-900">
               No matching requests
@@ -231,9 +248,9 @@ export default function RequestsPage() {
           </div>
         )}
 
-        {!loading && !error && filtered.length > 0 && (
+        {!loading && !error && requests.length > 0 && (
           <section className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((req) => (
+            {requests.map((req) => (
               <article
                 key={req._id}
                 className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-rose-200"
@@ -253,20 +270,24 @@ export default function RequestsPage() {
                   </div>
 
                   <h2 className="mt-4 text-lg font-bold text-slate-950">
-                    {req.patientName}
+                    {req.recipientName ?? req.patientName ?? "Blood request"}
                   </h2>
                   <p className="mt-1 text-sm font-medium text-slate-700">
                     {req.hospitalName}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
                     {req.district}
-                    {req.upazila ? `, ${req.upazila}` : ""} · {req.unitsNeeded}{" "}
-                    {req.unitsNeeded === 1 ? "unit" : "units"}
+                    {req.upazila ? `, ${req.upazila}` : ""}
+                    {typeof req.unitsNeeded === "number"
+                      ? ` · ${req.unitsNeeded} ${
+                          req.unitsNeeded === 1 ? "unit" : "units"
+                        }`
+                      : ""}
                   </p>
 
-                  {req.notes && (
+                  {(req.message ?? req.notes) && (
                     <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                      {req.notes}
+                      {req.message ?? req.notes}
                     </p>
                   )}
                 </div>
@@ -285,6 +306,30 @@ export default function RequestsPage() {
               </article>
             ))}
           </section>
+        )}
+
+        {!loading && !error && requests.length > 0 && (
+          <div className="mt-6 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-slate-600">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Next
+            </button>
+          </div>
         )}
       </div>
     </main>

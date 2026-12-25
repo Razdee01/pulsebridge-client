@@ -29,3 +29,5 @@ export interface DonationRequest {
   notes?: string;
   createdAt?: string;
 }
+
+export type PublicDonationRequest = DonationRequest;
