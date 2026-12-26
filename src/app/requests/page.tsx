@@ -11,15 +11,14 @@ interface BloodRequest {
   recipientName?: string;
   patientName?: string;
   bloodGroup: BloodGroup;
-  unitsNeeded?: number;
   hospitalName: string;
   district: string;
   upazila?: string;
-  urgency?: "normal" | "urgent" | "critical";
+  donationDate?: string;
+  donationTime?: string;
   status: RequestStatus;
   message?: string;
   notes?: string;
-  createdAt?: string;
 }
 
 const BLOOD_GROUPS: BloodGroup[] = [
@@ -56,7 +55,7 @@ export default function RequestsPage() {
   const [totalPages, setTotalPages] = useState(1);
 
   const [bloodGroup, setBloodGroup] = useState<string>("ALL");
-  const [status, setStatus] = useState<string>("ALL");
+  const [status, setStatus] = useState<string>("pending");
   const [district, setDistrict] = useState<string>("");
 
   useEffect(() => {
@@ -93,9 +92,7 @@ export default function RequestsPage() {
         if (!active) return;
         setRequests(list);
         setTotalPages(
-          data.pagination?.totalPages > 0
-            ? data.pagination.totalPages
-            : 1,
+          data.pagination?.totalPages > 0 ? data.pagination.totalPages : 1,
         );
       } catch (err) {
         if (active) {
@@ -128,8 +125,7 @@ export default function RequestsPage() {
               Blood Requests
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Filter active hospital appeals by blood group, district, or
-              fulfillment status.
+              Pending hospital blood appeals ready for donors.
             </p>
           </div>
           <Link
@@ -183,8 +179,8 @@ export default function RequestsPage() {
               }}
               className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-rose-500"
             >
-              <option value="ALL">All statuses</option>
               <option value="pending">Pending</option>
+              <option value="ALL">All statuses</option>
               <option value="inprogress">In Progress</option>
               <option value="done">Done</option>
               <option value="canceled">Canceled</option>
@@ -265,7 +261,7 @@ export default function RequestsPage() {
                         req.status,
                       )}`}
                     >
-                      {req.status.replace("_", " ")}
+                      {req.status}
                     </span>
                   </div>
 
@@ -278,11 +274,6 @@ export default function RequestsPage() {
                   <p className="mt-0.5 text-xs text-slate-500">
                     {req.district}
                     {req.upazila ? `, ${req.upazila}` : ""}
-                    {typeof req.unitsNeeded === "number"
-                      ? ` · ${req.unitsNeeded} ${
-                          req.unitsNeeded === 1 ? "unit" : "units"
-                        }`
-                      : ""}
                   </p>
 
                   {(req.message ?? req.notes) && (
@@ -293,8 +284,9 @@ export default function RequestsPage() {
                 </div>
 
                 <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
-                  <span className="text-xs font-medium capitalize text-slate-500">
-                    {req.urgency ?? "normal"} priority
+                  <span className="text-xs font-medium text-slate-500">
+                    {req.donationDate ?? "Date TBD"}
+                    {req.donationTime ? ` · ${req.donationTime}` : ""}
                   </span>
                   <Link
                     href={`/requests/${req._id}`}
