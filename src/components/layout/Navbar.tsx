@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 
 const NAV_LINKS = [
   { href: "/requests", label: "Requests" },
-  { href: "/create-donation-request", label: "Post Request" },
+  { href: "/find-donor", label: "Find a Donor" },
   { href: "/dashboard", label: "Dashboard" },
 ];
 

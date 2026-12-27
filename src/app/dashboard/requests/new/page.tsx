@@ -1,0 +1,306 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
+import { useSession } from "@/lib/auth-client";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const BLOOD_GROUPS = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+] as const;
+
+function formatFieldErrors(json: unknown): string {
+  if (!json || typeof json !== "object" || !("errors" in json)) return "";
+  const errors = (json as { errors?: unknown }).errors;
+  if (!errors || typeof errors !== "object") return "";
+
+  return Object.values(errors as Record<string, unknown>)
+    .flatMap((value) => (Array.isArray(value) ? value : [value]))
+    .filter(
+      (value): value is string =>
+        typeof value === "string" && value.trim().length > 0,
+    )
+    .join(" ");
+}
+
+export default function CreateDonationRequestPage() {
+  const router = useRouter();
+  const { data: session, isPending: sessionLoading } = useSession();
+  const isLoggedIn = Boolean(session?.user);
+
+  const [recipientName, setRecipientName] = useState("");
+  const [hospitalName, setHospitalName] = useState("");
+  const [district, setDistrict] = useState("");
+  const [upazila, setUpazila] = useState("");
+  const [bloodGroup, setBloodGroup] = useState<string>("O+");
+  const [donationDate, setDonationDate] = useState("");
+  const [donationTime, setDonationTime] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!isLoggedIn) {
+      router.replace("/login");
+    }
+  }, [sessionLoading, isLoggedIn, router]);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (
+      !recipientName.trim() ||
+      !hospitalName.trim() ||
+      !district.trim() ||
+      !donationDate ||
+      !donationTime ||
+      !notes.trim()
+    ) {
+      setError("Please fill in all required fields.");
+      return;
+    }
+
+    if (notes.trim().length < 5) {
+      setError("Additional notes must be at least 5 characters.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const payload = {
+        recipientName: recipientName.trim(),
+        hospitalName: hospitalName.trim(),
+        district: district.trim(),
+        upazila: upazila.trim() || undefined,
+        bloodGroup,
+        donationDate,
+        donationTime,
+        contactPhone: contactPhone.trim() || undefined,
+        notes: notes.trim() || undefined,
+      };
+
+      const res = await fetch(`${API_URL}/api/requests`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.status === 401) {
+        router.replace("/login");
+        return;
+      }
+
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        const fieldErrors = formatFieldErrors(json);
+        throw new Error(
+          fieldErrors ||
+            json?.message ||
+            `Failed to create request (${res.status})`,
+        );
+      }
+
+      router.push("/dashboard/my-donation-requests");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not create request.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (sessionLoading || !isLoggedIn) {
+    return (
+      <div className="py-10 text-sm text-slate-600">Checking session...</div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-rose-600">
+            Donor Dashboard
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+            Create Donation Request
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Post a new blood donation request for donors and coordinators.
+          </p>
+        </div>
+
+        <Link
+          href="/dashboard/my-donation-requests"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          Back to My Requests
+        </Link>
+      </div>
+
+      <Card className="border-slate-200 shadow-xs">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold text-slate-950">
+            Request Details
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+              >
+                {error}
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="recipientName">Recipient Name *</Label>
+                <Input
+                  id="recipientName"
+                  value={recipientName}
+                  onChange={(e) => setRecipientName(e.target.value)}
+                  placeholder="Patient full name"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="bloodGroup">Blood Group *</Label>
+                <select
+                  id="bloodGroup"
+                  value={bloodGroup}
+                  onChange={(e) => setBloodGroup(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-xs outline-none focus:border-rose-500"
+                >
+                  {BLOOD_GROUPS.map((group) => (
+                    <option key={group} value={group}>
+                      {group}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="hospitalName">Hospital Name *</Label>
+                <Input
+                  id="hospitalName"
+                  value={hospitalName}
+                  onChange={(e) => setHospitalName(e.target.value)}
+                  placeholder="e.g. Dhaka Medical College Hospital"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="district">District *</Label>
+                <Input
+                  id="district"
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="e.g. Dhaka"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="upazila">Upazila / Thana</Label>
+                <Input
+                  id="upazila"
+                  value={upazila}
+                  onChange={(e) => setUpazila(e.target.value)}
+                  placeholder="e.g. Shahbagh"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="donationDate">Donation Date *</Label>
+                <Input
+                  id="donationDate"
+                  type="date"
+                  value={donationDate}
+                  onChange={(e) => setDonationDate(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="donationTime">Donation Time *</Label>
+                <Input
+                  id="donationTime"
+                  type="time"
+                  value={donationTime}
+                  onChange={(e) => setDonationTime(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="contactPhone">Contact Phone</Label>
+                <Input
+                  id="contactPhone"
+                  type="tel"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  placeholder="e.g. 017XXXXXXXX"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="notes">Additional Notes *</Label>
+                <textarea
+                  id="notes"
+                  rows={3}
+                  required
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Bag count, ward number, or urgent instructions"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs outline-none focus:border-rose-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Link
+                href="/dashboard/my-donation-requests"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Cancel
+              </Link>
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="bg-rose-600 hover:bg-rose-700"
+              >
+                {submitting ? "Submitting..." : "Create Request"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

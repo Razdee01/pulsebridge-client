@@ -13,11 +13,13 @@ interface RequestDetail {
   recipientName: string;
   hospitalName: string;
   district: string;
-  upazila: string;
+  upazila?: string;
   bloodGroup: BloodGroup;
   donationDate: string;
   donationTime: string;
-  message: string;
+  contactPhone?: string;
+  message?: string;
+  notes?: string;
   status: RequestStatus;
   donorProfileId?: string;
   donorName?: string;
@@ -256,7 +258,7 @@ export default function RequestDetailPage() {
                     Upazila
                   </dt>
                   <dd className="mt-1 text-sm font-medium text-slate-900">
-                    {request.upazila}
+                    {request.upazila || "Not specified"}
                   </dd>
                 </div>
                 <div>
@@ -283,6 +285,16 @@ export default function RequestDetailPage() {
                     {request.donationTime}
                   </dd>
                 </div>
+                {request.contactPhone && (
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Contact Phone
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-slate-900">
+                      {request.contactPhone}
+                    </dd>
+                  </div>
+                )}
               </dl>
 
               <div>
@@ -290,7 +302,9 @@ export default function RequestDetailPage() {
                   Request Message
                 </h2>
                 <p className="mt-2 whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
-                  {request.message}
+                  {request.message ||
+                    request.notes ||
+                    "No additional details provided."}
                 </p>
               </div>
 
