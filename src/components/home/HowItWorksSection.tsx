@@ -37,7 +37,7 @@ export function HowItWorksSection() {
             </p>
           </div>
           <Link
-            href="/dashboard/requests/new"
+            href="/dashboard/create-donation-request"
             className="text-sm font-semibold text-rose-600 hover:text-rose-700"
           >
             Post a request →

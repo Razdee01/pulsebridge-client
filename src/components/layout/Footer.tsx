@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const PLATFORM_LINKS = [
   { href: "/requests", label: "Browse Requests" },
-  { href: "/dashboard/requests/new", label: "Post Request" },
+  { href: "/dashboard/create-donation-request", label: "Post Request" },
   { href: "/dashboard", label: "Dashboard" },
 ];
 

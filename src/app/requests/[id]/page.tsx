@@ -10,8 +10,12 @@ type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
 
 interface RequestDetail {
   _id: string;
-  recipientName: string;
+  recipientName?: string;
+  patientName?: string;
+  requesterName?: string | null;
+  requesterEmail?: string | null;
   hospitalName: string;
+  addressLine?: string;
   district: string;
   upazila?: string;
   bloodGroup: BloodGroup;
@@ -22,8 +26,8 @@ interface RequestDetail {
   notes?: string;
   status: RequestStatus;
   donorProfileId?: string;
-  donorName?: string;
-  donorEmail?: string;
+  donorName?: string | null;
+  donorEmail?: string | null;
   createdAt?: string;
 }
 
@@ -35,6 +39,25 @@ const STATUS_LABELS: Record<RequestStatus, string> = {
   done: "Done",
   canceled: "Canceled",
 };
+
+const STATUS_ALIASES: Record<string, RequestStatus> = {
+  pending: "pending",
+  inprogress: "inprogress",
+  in_progress: "inprogress",
+  done: "done",
+  fulfilled: "done",
+  canceled: "canceled",
+  cancelled: "canceled",
+};
+
+function normalizeStatus(
+  value: unknown,
+  fallback: RequestStatus = "pending",
+): RequestStatus {
+  if (typeof value !== "string") return fallback;
+  const key = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return STATUS_ALIASES[key] ?? fallback;
+}
 
 function statusBadgeClasses(status: RequestStatus) {
   switch (status) {
@@ -56,8 +79,8 @@ export default function RequestDetailPage() {
   const { data: session, isPending: sessionLoading } = useSession();
 
   const [request, setRequest] = useState<RequestDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(Boolean(id));
+  const [notFound, setNotFound] = useState(!id);
   const [error, setError] = useState<string | null>(null);
 
   const [donateOpen, setDonateOpen] = useState(false);
@@ -101,7 +124,12 @@ export default function RequestDetailPage() {
 
         const json = await res.json();
         const doc = json.data ?? json;
-        if (active) setRequest(doc);
+        if (active) {
+          setRequest({
+            ...doc,
+            status: normalizeStatus(doc?.status),
+          });
+        }
       } catch (err) {
         if (active) {
           setError(
@@ -115,12 +143,9 @@ export default function RequestDetailPage() {
       }
     }
 
-    if (id) {
-      loadRequest();
-    } else {
-      setLoading(false);
-      setNotFound(true);
-    }
+    if (!id) return;
+
+    loadRequest();
 
     return () => {
       active = false;
@@ -148,7 +173,11 @@ export default function RequestDetailPage() {
         );
       }
 
-      setRequest(json?.data ?? json);
+      const updated = json?.data ?? json;
+      setRequest({
+        ...updated,
+        status: normalizeStatus(updated?.status, "inprogress"),
+      });
       setDonateOpen(false);
     } catch (err) {
       setDonateError(
@@ -231,12 +260,34 @@ export default function RequestDetailPage() {
                 Recipient
               </p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-                {request.recipientName}
+                {request.recipientName ||
+                  request.patientName ||
+                  "Unnamed recipient"}
               </h1>
             </div>
 
             <div className="space-y-6 p-6 sm:p-8">
               <dl className="grid gap-4 sm:grid-cols-2">
+                {(request.requesterName || request.requesterEmail) && (
+                  <>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Requester Name
+                      </dt>
+                      <dd className="mt-1 text-sm font-medium text-slate-900">
+                        {request.requesterName || "Not provided"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Requester Email
+                      </dt>
+                      <dd className="mt-1 text-sm font-medium text-slate-900">
+                        {request.requesterEmail || "Not provided"}
+                      </dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Hospital
@@ -245,6 +296,16 @@ export default function RequestDetailPage() {
                     {request.hospitalName}
                   </dd>
                 </div>
+                {request.addressLine && (
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Full Address
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-slate-900">
+                      {request.addressLine}
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     District
@@ -371,8 +432,9 @@ export default function RequestDetailPage() {
               Confirm Donation
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              You are committing to donate for {request.recipientName} at{" "}
-              {request.hospitalName}.
+              You are committing to donate for{" "}
+              {request.recipientName || request.patientName || "this patient"}{" "}
+              at {request.hospitalName}.
             </p>
 
             {donateError && (

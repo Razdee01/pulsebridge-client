@@ -4,10 +4,11 @@ import { authClient, useSession } from "@/lib/auth-client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const NAV_LINKS = [
   { href: "/requests", label: "Requests" },
+  { href: "/dashboard/funding", label: "Funding" },
   { href: "/find-donor", label: "Find a Donor" },
   { href: "/dashboard", label: "Dashboard" },
 ];
@@ -18,10 +19,6 @@ export function Navbar() {
   const { data: session, isPending } = useSession();
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   async function handleSignOut() {
     try {

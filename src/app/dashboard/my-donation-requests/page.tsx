@@ -171,7 +171,7 @@ export default function MyDonationRequestsPage() {
         </div>
 
         <Link
-          href="/dashboard/requests/new"
+          href="/dashboard/create-donation-request"
           className={buttonVariants({
             className: "bg-rose-600 hover:bg-rose-700",
           })}
@@ -226,7 +226,7 @@ export default function MyDonationRequestsPage() {
                 .
               </p>
               <Link
-                href="/dashboard/requests/new"
+                href="/dashboard/create-donation-request"
                 className={buttonVariants({
                   variant: "outline",
                   size: "sm",
