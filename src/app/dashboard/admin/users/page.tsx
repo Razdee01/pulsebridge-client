@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -77,8 +78,7 @@ export default function AdminUsersPage() {
 
     async function checkAdmin() {
       try {
-        const res = await fetch(`${API_URL}/api/users/me`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/users/me`, {
           cache: "no-store",
         });
         if (res.status === 401) {
@@ -133,10 +133,9 @@ export default function AdminUsersPage() {
         if (statusFilter !== "all") params.set("status", statusFilter);
 
         const query = params.toString();
-        const res = await fetch(
+        const res = await fetchWithJwt(
           `${API_URL}/api/admin/users${query ? `?${query}` : ""}`,
           {
-            credentials: "include",
             cache: "no-store",
           },
         );
@@ -182,11 +181,10 @@ export default function AdminUsersPage() {
     setNotice(null);
 
     try {
-      const res = await fetch(
+      const res = await fetchWithJwt(
         `${API_URL}/api/admin/users/${user._id}/role`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ role: nextRole }),
         },
@@ -236,11 +234,10 @@ export default function AdminUsersPage() {
     setNotice(null);
 
     try {
-      const res = await fetch(
+      const res = await fetchWithJwt(
         `${API_URL}/api/admin/users/${user._id}/status`,
         {
           method: "PATCH",
-          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ status: nextStatus }),
         },

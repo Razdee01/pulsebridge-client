@@ -1,4 +1,5 @@
 import type { BloodGroup } from "@/types/donation";
+import { fetchWithJwt } from "@/lib/jwt";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -14,9 +15,8 @@ export async function syncUserProfile(
   payload: SyncUserPayload = {},
 ): Promise<void> {
   try {
-    await fetch(`${API_URL}/api/users/sync`, {
+    await fetchWithJwt(`${API_URL}/api/users/sync`, {
       method: "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });

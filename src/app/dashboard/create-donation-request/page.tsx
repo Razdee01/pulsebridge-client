@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -101,9 +102,8 @@ export default function CreateDonationRequestPage() {
         message: message.trim(),
       };
 
-      const res = await fetch(`${API_URL}/api/requests`, {
+      const res = await fetchWithJwt(`${API_URL}/api/requests`, {
         method: "POST",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });

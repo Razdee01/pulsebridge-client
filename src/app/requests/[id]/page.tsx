@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 
 type BloodGroup = "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
 type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
@@ -105,8 +106,7 @@ export default function RequestDetailPage() {
       setError(null);
       setNotFound(false);
       try {
-        const res = await fetch(`${API_URL}/api/requests/${id}`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/requests/${id}`, {
           cache: "no-store",
         });
 
@@ -156,9 +156,8 @@ export default function RequestDetailPage() {
     setDonating(true);
     setDonateError(null);
     try {
-      const res = await fetch(`${API_URL}/api/requests/${id}/donate`, {
+      const res = await fetchWithJwt(`${API_URL}/api/requests/${id}/donate`, {
         method: "PATCH",
-        credentials: "include",
       });
 
       if (res.status === 401) {

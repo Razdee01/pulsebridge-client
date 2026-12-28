@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient, useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,8 +100,7 @@ export default function ProfilePage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/users/me`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/users/me`, {
           cache: "no-store",
         });
 
@@ -163,9 +163,8 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/users/me`, {
+      const res = await fetchWithJwt(`${API_URL}/api/users/me`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });

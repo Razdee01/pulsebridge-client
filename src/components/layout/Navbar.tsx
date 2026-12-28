@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient, useSession } from "@/lib/auth-client";
+import { clearJwtToken } from "@/lib/jwt";
 import { FUNDING_ROUTE } from "@/lib/routes";
 
 import Link from "next/link";
@@ -28,6 +29,7 @@ export function Navbar() {
     try {
       setSigningOut(true);
       setMenuOpen(false);
+      clearJwtToken();
       await authClient.signOut();
       router.push("/login");
       router.refresh();

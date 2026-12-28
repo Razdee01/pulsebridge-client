@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Menu } from "lucide-react";
 import { authClient, useSession } from "@/lib/auth-client";
+import { clearJwtToken, fetchWithJwt } from "@/lib/jwt";
 import { FUNDING_ROUTE } from "@/lib/routes";
 import {
   Sheet,
@@ -186,8 +187,7 @@ export default function DashboardLayout({
 
     async function loadRole() {
       try {
-        const res = await fetch(`${API_URL}/api/users/me`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/users/me`, {
           cache: "no-store",
         });
         if (res.status === 401) {
@@ -226,6 +226,7 @@ export default function DashboardLayout({
     try {
       setSigningOut(true);
       setOpen(false);
+      clearJwtToken();
       await authClient.signOut();
       router.push("/login");
       router.refresh();

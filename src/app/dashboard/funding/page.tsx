@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { FUNDING_CURRENCY } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,9 +96,8 @@ export default function FundingPage() {
       setError(null);
       setNotice(null);
       try {
-        const res = await fetch(`${API_URL}/api/funding/confirm`, {
+        const res = await fetchWithJwt(`${API_URL}/api/funding/confirm`, {
           method: "POST",
-          credentials: "include",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: id }),
@@ -173,10 +173,9 @@ export default function FundingPage() {
           page: String(page),
           limit: String(PAGE_SIZE),
         });
-        const res = await fetch(
+        const res = await fetchWithJwt(
           `${API_URL}/api/funding?${params.toString()}`,
           {
-            credentials: "include",
             cache: "no-store",
           },
         );
@@ -259,9 +258,8 @@ export default function FundingPage() {
 
     setCheckingOut(true);
     try {
-      const res = await fetch(`${API_URL}/api/funding/checkout`, {
+      const res = await fetchWithJwt(`${API_URL}/api/funding/checkout`, {
         method: "POST",
-        credentials: "include",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ amount: numericAmount }),

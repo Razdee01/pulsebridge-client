@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,10 +92,9 @@ export default function MyDonationRequestsPage() {
           params.set("status", statusFilter);
         }
 
-        const res = await fetch(
+        const res = await fetchWithJwt(
           `${API_URL}/api/requests?${params.toString()}`,
           {
-            credentials: "include",
             cache: "no-store",
           },
         );

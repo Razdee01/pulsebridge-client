@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -154,8 +155,7 @@ export default function RequestsQueue({
 
     async function checkRole() {
       try {
-        const res = await fetch(`${API_URL}/api/users/me`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/users/me`, {
           cache: "no-store",
         });
         if (res.status === 401) {
@@ -214,10 +214,9 @@ export default function RequestsQueue({
           params.set("status", statusFilter);
         }
 
-        const res = await fetch(
+        const res = await fetchWithJwt(
           `${API_URL}/api/requests?${params.toString()}`,
           {
-            credentials: "include",
             cache: "no-store",
           },
         );
@@ -283,9 +282,8 @@ export default function RequestsQueue({
     setError(null);
 
     try {
-      const res = await fetch(`${API_URL}/api/requests/${id}/status`, {
+      const res = await fetchWithJwt(`${API_URL}/api/requests/${id}/status`, {
         method: "PATCH",
-        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: normalizedNextStatus }),
       });
@@ -347,9 +345,8 @@ export default function RequestsQueue({
     setError(null);
 
     try {
-      const res = await fetch(`${API_URL}/api/requests/${req._id}`, {
+      const res = await fetchWithJwt(`${API_URL}/api/requests/${req._id}`, {
         method: "DELETE",
-        credentials: "include",
       });
 
       if (res.status === 401) {

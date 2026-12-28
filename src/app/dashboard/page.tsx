@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Droplet, Users, Wallet } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
+import { fetchWithJwt } from "@/lib/jwt";
 import { FUNDING_CURRENCY } from "@/lib/routes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -115,8 +116,7 @@ export default function DashboardHomePage() {
       setRoleLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/users/me`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/users/me`, {
           cache: "no-store",
         });
 
@@ -176,10 +176,9 @@ export default function DashboardHomePage() {
           params.set("mine", "true");
         }
 
-        const res = await fetch(
+        const res = await fetchWithJwt(
           `${API_URL}/api/requests?${params.toString()}`,
           {
-            credentials: "include",
             cache: "no-store",
           },
         );
@@ -222,8 +221,7 @@ export default function DashboardHomePage() {
       setStatsLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/dashboard/stats`, {
-          credentials: "include",
+        const res = await fetchWithJwt(`${API_URL}/api/dashboard/stats`, {
           cache: "no-store",
         });
 
