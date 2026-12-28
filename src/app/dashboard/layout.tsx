@@ -33,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: "My Requests",
     href: "/dashboard/my-donation-requests",
-    roles: ["donor", "admin"],
+    roles: ["donor"],
   },
   {
     label: "All requests",

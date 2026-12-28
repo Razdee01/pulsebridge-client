@@ -26,6 +26,8 @@ interface DonationRequestItem {
   _id: string;
   recipientName?: string;
   patientName?: string;
+  requesterName?: string | null;
+  requesterEmail?: string | null;
   hospitalName: string;
   district: string;
   upazila?: string;
@@ -39,12 +41,6 @@ interface DashboardStats {
   totalDonors: number;
   totalFunding: number;
   totalRequests: number;
-  statusCounts: {
-    pending: number;
-    inprogress: number;
-    done: number;
-    canceled: number;
-  };
 }
 
 const STATUS_ALIASES: Record<string, RequestStatus> = {
@@ -80,7 +76,9 @@ function getStatusClass(status: RequestStatus) {
 }
 
 function statusLabel(status: RequestStatus) {
-  return status === "inprogress" ? "In Progress" : status.charAt(0).toUpperCase() + status.slice(1);
+  return status === "inprogress"
+    ? "In Progress"
+    : status.charAt(0).toUpperCase() + status.slice(1);
 }
 
 function formatCurrency(value: number) {
@@ -88,17 +86,6 @@ function formatCurrency(value: number) {
     maximumFractionDigits: 2,
   })}`;
 }
-
-const STATUS_CHART_ROWS: Array<{
-  key: keyof DashboardStats["statusCounts"];
-  label: string;
-  barClass: string;
-}> = [
-  { key: "pending", label: "Pending", barClass: "bg-rose-500" },
-  { key: "inprogress", label: "In Progress", barClass: "bg-amber-500" },
-  { key: "done", label: "Done", barClass: "bg-emerald-500" },
-  { key: "canceled", label: "Canceled", barClass: "bg-slate-400" },
-];
 
 export default function DashboardHomePage() {
   const router = useRouter();
@@ -139,7 +126,7 @@ export default function DashboardHomePage() {
         const json = await res.json().catch(() => null);
         if (!res.ok) {
           throw new Error(
-            json?.message || `Failed to load your profile (${res.status})`,
+            `${json?.message || "Failed to load your profile"} (HTTP ${res.status})`,
           );
         }
 
@@ -179,8 +166,16 @@ export default function DashboardHomePage() {
       setRequestsLoading(true);
       setError(null);
       try {
+        const params = new URLSearchParams({
+          page: "1",
+          limit: "3",
+        });
+        if (role === "donor") {
+          params.set("mine", "true");
+        }
+
         const res = await fetch(
-          `${API_URL}/api/requests?page=1&limit=3&mine=true`,
+          `${API_URL}/api/requests?${params.toString()}`,
           {
             credentials: "include",
             cache: "no-store",
@@ -195,7 +190,7 @@ export default function DashboardHomePage() {
         const json = await res.json().catch(() => null);
         if (!res.ok) {
           throw new Error(
-            json?.message || `Failed to load requests (${res.status})`,
+            `${json?.message || "Failed to load requests"} (HTTP ${res.status})`,
           );
         }
 
@@ -238,7 +233,7 @@ export default function DashboardHomePage() {
         const json = await res.json().catch(() => null);
         if (!res.ok) {
           throw new Error(
-            json?.message || `Failed to load dashboard stats (${res.status})`,
+            `${json?.message || "Failed to load dashboard stats"} (HTTP ${res.status})`,
           );
         }
 
@@ -248,12 +243,6 @@ export default function DashboardHomePage() {
             totalDonors: Number(data?.totalDonors ?? 0),
             totalFunding: Number(data?.totalFunding ?? 0),
             totalRequests: Number(data?.totalRequests ?? 0),
-            statusCounts: {
-              pending: Number(data?.statusCounts?.pending ?? 0),
-              inprogress: Number(data?.statusCounts?.inprogress ?? 0),
-              done: Number(data?.statusCounts?.done ?? 0),
-              canceled: Number(data?.statusCounts?.canceled ?? 0),
-            },
           });
         }
       } catch (err) {
@@ -271,9 +260,8 @@ export default function DashboardHomePage() {
 
     if (role === "volunteer" || role === "admin") {
       loadStats();
-    } else {
-      loadRecentRequests();
     }
+    loadRecentRequests();
 
     return () => {
       active = false;
@@ -285,6 +273,12 @@ export default function DashboardHomePage() {
   const welcomeDescription = isPrivileged
     ? "Monitor the blood donation network and keep every request moving."
     : "Manage your recent blood donation requests from here.";
+  const queueHref =
+    role === "admin"
+      ? "/dashboard/admin/requests"
+      : role === "volunteer"
+        ? "/dashboard/all-blood-donation-request"
+        : "/dashboard/my-donation-requests";
 
   const statCards = stats
     ? [
@@ -331,7 +325,7 @@ export default function DashboardHomePage() {
           <div className="flex flex-wrap gap-2">
             {isPrivileged && (
               <Link
-                href="/dashboard/all-blood-donation-request"
+                href={queueHref}
                 className={buttonVariants({ variant: "outline" })}
               >
                 View All Requests
@@ -383,97 +377,56 @@ export default function DashboardHomePage() {
             </div>
           ) : (
             stats && (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {statCards.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <Card
-                        key={card.title}
-                        className="border-slate-200 shadow-xs"
-                      >
-                        <CardContent className="flex items-center justify-between gap-4 p-5">
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-slate-600">
-                              {card.title}
-                            </p>
-                            <p className="mt-1 truncate text-2xl font-bold tracking-tight text-slate-950">
-                              {card.value}
-                            </p>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {card.helper}
-                            </p>
-                          </div>
-                          <span
-                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${card.iconClass}`}
-                          >
-                            <Icon className="h-6 w-6" />
-                          </span>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-
-                <Card className="border-slate-200 shadow-xs">
-                  <CardHeader className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <CardTitle className="text-lg font-semibold text-slate-950">
-                        Request Status Overview
-                      </CardTitle>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Live distribution of donation requests by current
-                        status.
-                      </p>
-                    </div>
-                    <span className="text-xs font-medium text-slate-500">
-                      Total: {stats.totalRequests.toLocaleString("en-US")}
-                    </span>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {STATUS_CHART_ROWS.map((row) => {
-                      const count = stats.statusCounts[row.key] ?? 0;
-                      const width =
-                        stats.totalRequests > 0
-                          ? Math.min(
-                              100,
-                              Math.round((count / stats.totalRequests) * 100),
-                            )
-                          : 0;
-
-                      return (
-                        <div key={row.key}>
-                          <div className="mb-1 flex items-center justify-between text-sm">
-                            <span className="font-medium text-slate-700">
-                              {row.label}
-                            </span>
-                            <span className="text-slate-500">{count}</span>
-                          </div>
-                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                            <div
-                              className={`h-full rounded-full ${row.barClass}`}
-                              style={{ width: `${width}%` }}
-                            />
-                          </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {statCards.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <Card
+                      key={card.title}
+                      className="border-slate-200 shadow-xs"
+                    >
+                      <CardContent className="flex items-center justify-between gap-4 p-5">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-600">
+                            {card.title}
+                          </p>
+                          <p className="mt-1 truncate text-2xl font-bold tracking-tight text-slate-950">
+                            {card.value}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {card.helper}
+                          </p>
                         </div>
-                      );
-                    })}
-                  </CardContent>
-                </Card>
-              </>
+                        <span
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${card.iconClass}`}
+                        >
+                          <Icon className="h-6 w-6" />
+                        </span>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
             )
           )}
         </>
       )}
 
-      {!roleLoading && role === "donor" && (
+      {!roleLoading && role && (
         <Card className="border-slate-200 shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg font-semibold text-slate-950">
-              Recent Donation Requests
-            </CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-lg font-semibold text-slate-950">
+                Recent Donation Requests
+              </CardTitle>
+              {isPrivileged && (
+                <p className="mt-1 text-sm text-slate-600">
+                  The 3 most recently created requests.
+                </p>
+              )}
+            </div>
             <Link
-              href="/dashboard/my-donation-requests"
+              href={queueHref}
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               View All
@@ -503,7 +456,7 @@ export default function DashboardHomePage() {
               </div>
             )}
 
-            {!requestsLoading && !error && requests.length > 0 && (
+            {!requestsLoading && requests.length > 0 && (
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
@@ -520,9 +473,16 @@ export default function DashboardHomePage() {
                     {requests.map((req) => (
                       <TableRow key={req._id}>
                         <TableCell className="font-medium text-slate-900">
-                          {req.recipientName ||
-                            req.patientName ||
-                            "Unnamed recipient"}
+                          <span className="block">
+                            {req.recipientName ||
+                              req.patientName ||
+                              "Unnamed recipient"}
+                          </span>
+                          {isPrivileged && req.requesterName && (
+                            <span className="mt-0.5 block text-xs font-normal text-slate-500">
+                              Requested by {req.requesterName}
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell className="text-slate-600">
                           {req.district}
