@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Menu } from "lucide-react";
 import { authClient, useSession } from "@/lib/auth-client";
+import { FUNDING_ROUTE } from "@/lib/routes";
 import {
   Sheet,
   SheetContent,
@@ -47,7 +48,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: "Funding",
-    href: "/dashboard/funding",
+    href: FUNDING_ROUTE,
     roles: ["donor", "volunteer", "admin"],
   },
   {

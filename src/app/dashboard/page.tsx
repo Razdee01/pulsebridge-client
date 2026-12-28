@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Droplet, Users, Wallet } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
+import { FUNDING_CURRENCY } from "@/lib/routes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -82,9 +83,10 @@ function statusLabel(status: RequestStatus) {
 }
 
 function formatCurrency(value: number) {
-  return `৳${Number(value || 0).toLocaleString("en-US", {
-    maximumFractionDigits: 2,
-  })}`;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: FUNDING_CURRENCY.toUpperCase(),
+  }).format(Number(value || 0));
 }
 
 export default function DashboardHomePage() {

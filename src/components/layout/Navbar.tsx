@@ -1,6 +1,7 @@
 "use client";
 
 import { authClient, useSession } from "@/lib/auth-client";
+import { FUNDING_ROUTE } from "@/lib/routes";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,7 +9,7 @@ import { useState } from "react";
 
 const NAV_LINKS = [
   { href: "/requests", label: "Requests" },
-  { href: "/dashboard/funding", label: "Funding" },
+  { href: FUNDING_ROUTE, label: "Funding", requiresAuth: true },
   { href: "/find-donor", label: "Find a Donor" },
   { href: "/dashboard", label: "Dashboard" },
 ];
@@ -19,6 +20,9 @@ export function Navbar() {
   const { data: session, isPending } = useSession();
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const visibleNavLinks = NAV_LINKS.filter(
+    (link) => !link.requiresAuth || Boolean(session?.user),
+  );
 
   async function handleSignOut() {
     try {
@@ -44,7 +48,7 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
-          {NAV_LINKS.map((link) => {
+          {visibleNavLinks.map((link) => {
             const active = pathname === link.href;
             return (
               <Link
@@ -111,7 +115,7 @@ export function Navbar() {
       {menuOpen && (
         <nav className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
           <ul className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => {
+            {visibleNavLinks.map((link) => {
               const active = pathname === link.href;
               return (
                 <li key={link.href}>

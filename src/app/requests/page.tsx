@@ -81,6 +81,27 @@ export default function RequestsPage() {
           },
         );
 
+        if (res.status === 401) {
+          // Keep the public feed usable even if the list endpoint rejects
+          // an unauthenticated request.
+          const publicRes = await fetch(`${API_URL}/api/requests/public`, {
+            cache: "no-store",
+          });
+          if (!publicRes.ok) {
+            throw new Error(
+              `Failed to fetch public requests (${publicRes.status})`,
+            );
+          }
+          const publicJson = await publicRes.json();
+          const publicList = Array.isArray(publicJson)
+            ? publicJson
+            : (publicJson.data ?? []);
+          if (!active) return;
+          setRequests(publicList);
+          setTotalPages(1);
+          return;
+        }
+
         if (!res.ok) {
           throw new Error(`Failed to fetch requests (${res.status})`);
         }
