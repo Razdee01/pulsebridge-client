@@ -23,6 +23,7 @@ export function Navbar() {
   const { data: session, isPending } = useSession();
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const visibleNavLinks = NAV_LINKS.filter(
     (link) => !link.requiresAuth || Boolean(session?.user),
   );
@@ -31,6 +32,7 @@ export function Navbar() {
     try {
       setSigningOut(true);
       setMenuOpen(false);
+      setUserMenuOpen(false);
       clearJwtToken();
       const { error } = await authClient.signOut();
       if (error) {
@@ -88,27 +90,61 @@ export function Navbar() {
           {isPending ? (
             <div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
           ) : session?.user ? (
-            <>
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                className="flex items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+              >
                 <UserAvatar
                   name={session.user.name}
                   email={session.user.email}
                   image={session.user.image}
                   size="sm"
                 />
-                <span className="hidden max-w-36 truncate text-sm font-medium text-slate-700 sm:inline">
+                <span className="hidden max-w-36 truncate sm:inline">
                   {session.user.name || session.user.email}
                 </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={signingOut}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
-              >
-                {signingOut ? "Signing out..." : "Sign Out"}
+                <span aria-hidden="true" className="text-xs text-slate-500">
+                  ▾
+                </span>
               </button>
-            </>
+              {userMenuOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Close user menu"
+                    tabIndex={-1}
+                    className="fixed inset-0 z-30 cursor-default"
+                    onClick={() => setUserMenuOpen(false)}
+                  />
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
+                  >
+                    <Link
+                      href="/dashboard"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="block px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                    >
+                      Dashboard
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleSignOut}
+                      disabled={signingOut}
+                      className="block w-full px-3 py-2 text-left text-sm font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      {signingOut ? "Signing out..." : "Logout"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           ) : (
             <>
               <Link

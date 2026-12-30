@@ -4,6 +4,7 @@ import { PendingRequestsGrid } from "@/components/home/PendingRequestsGrid";
 import { BloodCompatibilitySection } from "@/components/home/BloodCompatibilitySection";
 import { EligibilitySection } from "@/components/home/EligibilitySection";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
+import { ContactSection } from "@/components/home/ContactSection";
 
 export default async function HomePage() {
   const requests = await fetchPublicRequests();
@@ -15,6 +16,7 @@ export default async function HomePage() {
       <BloodCompatibilitySection />
       <EligibilitySection />
       <HowItWorksSection />
+      <ContactSection />
     </main>
   );
 }

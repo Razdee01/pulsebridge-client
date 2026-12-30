@@ -40,7 +40,7 @@ const ELIGIBILITY_CARDS: EligibilityCard[] = [
 
 export function EligibilitySection() {
   return (
-    <section className="border-t border-slate-200 bg-white py-12">
+    <section id="eligibility" className="border-t border-slate-200 bg-white py-12">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>

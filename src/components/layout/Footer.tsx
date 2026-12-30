@@ -9,6 +9,16 @@ const PLATFORM_LINKS = [
 const ACCOUNT_LINKS = [
   { href: "/login", label: "Login" },
   { href: "/register", label: "Become a Donor" },
+  { href: "/find-donor", label: "Find a Donor" },
+  { href: "/#contact", label: "Contact Us" },
+];
+
+const USEFUL_LINKS = [
+  { href: "/requests", label: "Pending Requests" },
+  { href: "/find-donor", label: "Donor Directory" },
+  { href: "/#blood-compatibility", label: "Blood Compatibility" },
+  { href: "/#eligibility", label: "Donor Eligibility" },
+  { href: "/#contact", label: "Contact Us" },
 ];
 
 const BLOOD_GROUPS = [
@@ -49,6 +59,24 @@ export function Footer() {
               nearest hospital emergency unit and coordinate blood bank
               cross-match on site.
             </div>
+            <div className="flex items-center gap-3 text-xs text-slate-400">
+              <span>Contact: +880 1712-345678</span>
+              <a
+                href="https://x.com/pulsebridge"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="PulseBridge on X"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 transition hover:border-slate-600 hover:text-white"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 fill-current"
+                >
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+            </div>
           </div>
 
           <div>
@@ -75,6 +103,24 @@ export function Footer() {
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-slate-400">
               {ACCOUNT_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+              Useful Links
+            </h3>
+            <ul className="mt-4 space-y-3 text-sm text-slate-400">
+              {USEFUL_LINKS.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}

@@ -55,7 +55,6 @@ export default function RequestsPage() {
   const [totalPages, setTotalPages] = useState(1);
 
   const [bloodGroup, setBloodGroup] = useState<string>("ALL");
-  const [status, setStatus] = useState<string>("pending");
   const [district, setDistrict] = useState<string>("");
 
   useEffect(() => {
@@ -69,8 +68,8 @@ export default function RequestsPage() {
           page: String(page),
           limit: String(PAGE_SIZE),
         });
+        params.set("status", "pending");
         if (bloodGroup !== "ALL") params.set("bloodGroup", bloodGroup);
-        if (status !== "ALL") params.set("status", status);
         if (district.trim()) params.set("district", district.trim());
 
         const res = await fetch(
@@ -132,7 +131,7 @@ export default function RequestsPage() {
     return () => {
       active = false;
     };
-  }, [page, bloodGroup, status, district]);
+  }, [page, bloodGroup, district]);
 
   return (
     <main className="min-h-[calc(100vh-4rem)] w-full bg-[#f8fafc] text-slate-900">
@@ -158,7 +157,7 @@ export default function RequestsPage() {
         </div>
 
         {/* Filters */}
-        <section className="mt-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-4">
+        <section className="mt-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-3">
           <div>
             <label
               htmlFor="filter-blood"
@@ -181,30 +180,6 @@ export default function RequestsPage() {
                   {bg}
                 </option>
               ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="filter-status"
-              className="block text-xs font-semibold uppercase text-slate-500"
-            >
-              Status
-            </label>
-            <select
-              id="filter-status"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-rose-500"
-            >
-              <option value="pending">Pending</option>
-              <option value="ALL">All statuses</option>
-              <option value="inprogress">In Progress</option>
-              <option value="done">Done</option>
-              <option value="canceled">Canceled</option>
             </select>
           </div>
 

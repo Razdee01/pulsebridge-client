@@ -6,6 +6,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
+import {
+  BD_DISTRICT_NAMES,
+  getUpazilasForDistrict,
+} from "@/lib/bd-locations";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -58,6 +62,7 @@ export default function CreateDonationRequestPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const upazilaOptions = getUpazilasForDistrict(district);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -75,6 +80,7 @@ export default function CreateDonationRequestPage() {
       !hospitalName.trim() ||
       !addressLine.trim() ||
       !district.trim() ||
+      !upazila.trim() ||
       !donationDate ||
       !donationTime ||
       !message.trim()
@@ -264,23 +270,44 @@ export default function CreateDonationRequestPage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="district">Recipient District *</Label>
-                <Input
+                <select
                   id="district"
                   value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  placeholder="e.g. Dhaka"
+                  onChange={(e) => {
+                    setDistrict(e.target.value);
+                    setUpazila("");
+                  }}
                   required
-                />
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-xs outline-none focus:border-rose-500"
+                >
+                  <option value="">Select district</option>
+                  {BD_DISTRICT_NAMES.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="upazila">Recipient Upazila / Thana</Label>
-                <Input
+                <Label htmlFor="upazila">Recipient Upazila / Thana *</Label>
+                <select
                   id="upazila"
                   value={upazila}
                   onChange={(e) => setUpazila(e.target.value)}
-                  placeholder="e.g. Shahbagh"
-                />
+                  disabled={!district}
+                  required
+                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-xs outline-none focus:border-rose-500 disabled:bg-slate-50 disabled:text-slate-500"
+                >
+                  <option value="">
+                    {district ? "Select upazila" : "Select district first"}
+                  </option>
+                  {upazilaOptions.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-1.5">

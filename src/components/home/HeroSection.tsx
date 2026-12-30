@@ -30,16 +30,16 @@ export function HeroSection() {
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
-              href="/dashboard/create-donation-request"
+              href="/register"
               className="rounded-lg bg-rose-600 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-700"
             >
-              Create Blood Request
+              Join as a donor
             </Link>
             <Link
-              href="/register"
+              href="/find-donor"
               className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"
             >
-              Become a Donor
+              Search Donors
             </Link>
           </div>
         </div>

@@ -55,8 +55,8 @@ const NAV_ITEMS: NavItem[] = [
     roles: ["donor", "volunteer", "admin"],
   },
   {
-    label: "Users",
-    href: "/dashboard/admin/users",
+    label: "All Users",
+    href: "/dashboard/all-users",
     roles: ["admin"],
   },
   {

@@ -61,7 +61,7 @@ const COMPATIBILITY_ROWS: CompatibilityRow[] = [
 
 export function BloodCompatibilitySection() {
   return (
-    <section className="border-t border-slate-200 bg-slate-50 py-12">
+    <section id="blood-compatibility" className="border-t border-slate-200 bg-slate-50 py-12">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>

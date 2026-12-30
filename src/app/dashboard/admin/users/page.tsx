@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import {
   Table,
   TableBody,
@@ -35,6 +36,7 @@ interface AdminUser {
   district?: string;
   upazila?: string;
   phone?: string;
+  avatar?: string;
   createdAt?: string;
 }
 
@@ -392,6 +394,7 @@ export default function AdminUsersPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead>Avatar</TableHead>
                     <TableHead>User</TableHead>
                     <TableHead>Location</TableHead>
                     <TableHead>Role</TableHead>
@@ -406,6 +409,14 @@ export default function AdminUsersPage() {
                     const rowBusy = Boolean(rowField);
                     return (
                       <TableRow key={user._id}>
+                        <TableCell>
+                          <UserAvatar
+                            name={user.name}
+                            email={user.email}
+                            image={user.avatar}
+                            size="sm"
+                          />
+                        </TableCell>
                         <TableCell>
                           <span className="block font-medium text-slate-900">
                             {user.name}
@@ -425,19 +436,12 @@ export default function AdminUsersPage() {
                             .join(", ") || "—"}
                         </TableCell>
                         <TableCell>
-                          <select
-                            aria-label={`Role for ${user.name}`}
-                            value={user.role}
-                            disabled={isSelf || rowBusy}
-                            onChange={(e) =>
-                              updateRole(user, e.target.value as UserRole)
-                            }
-                            className="h-8 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 outline-none focus:border-rose-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                          <Badge
+                            variant="outline"
+                            className="border-slate-200 bg-slate-50 capitalize text-slate-700"
                           >
-                            <option value="donor">Donor</option>
-                            <option value="volunteer">Volunteer</option>
-                            <option value="admin">Admin</option>
-                          </select>
+                            {user.role}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -452,11 +456,54 @@ export default function AdminUsersPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
                             {rowBusy && (
                               <span className="text-xs text-slate-500">
                                 Saving...
                               </span>
+                            )}
+                            {user.role !== "volunteer" && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isSelf || rowBusy}
+                                title={
+                                  isSelf
+                                    ? "You cannot change your own admin role"
+                                    : undefined
+                                }
+                                onClick={() => updateRole(user, "volunteer")}
+                              >
+                                Make Volunteer
+                              </Button>
+                            )}
+                            {user.role !== "admin" && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={rowBusy}
+                                onClick={() => updateRole(user, "admin")}
+                              >
+                                Make Admin
+                              </Button>
+                            )}
+                            {user.role !== "donor" && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isSelf || rowBusy}
+                                title={
+                                  isSelf
+                                    ? "You cannot change your own admin role"
+                                    : undefined
+                                }
+                                onClick={() => updateRole(user, "donor")}
+                              >
+                                Make Donor
+                              </Button>
                             )}
                             <Button
                               type="button"
@@ -475,7 +522,7 @@ export default function AdminUsersPage() {
                               }
                               onClick={() => toggleStatus(user)}
                             >
-                              {user.status === "active" ? "Block" : "Activate"}
+                              {user.status === "active" ? "Block" : "Unblock"}
                             </Button>
                           </div>
                         </TableCell>
