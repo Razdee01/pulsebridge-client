@@ -8,7 +8,7 @@ PulseBridge is a blood donation coordination platform that connects hospital and
 
 ## Live URL
 
-- **Frontend deployment:** _Pending_ — no deployed URL is configured in this repository yet. Placeholder: `https://<your-deployment>.vercel.app`
+- **Frontend deployment:** `https://pulsebridge-client.vercel.app/`
 - **Backend API:** `NEXT_PUBLIC_API_URL` (local default `http://localhost:5000`, served by the sibling `../pulsebridge-server` project)
 - **Local development:** `http://localhost:3000`
 
