@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
 
@@ -132,11 +133,12 @@ export default function RequestDetailPage() {
         }
       } catch (err) {
         if (active) {
-          setError(
+          const message =
             err instanceof Error
               ? err.message
-              : "Could not load this request.",
-          );
+              : "Could not load this request.";
+          setError(message);
+          toast.error("Could not load request", { description: message });
         }
       } finally {
         if (active) setLoading(false);
@@ -178,10 +180,14 @@ export default function RequestDetailPage() {
         status: normalizeStatus(updated?.status, "inprogress"),
       });
       setDonateOpen(false);
+      toast.success("Donation confirmed", {
+        description: "You are now listed as the donor for this request.",
+      });
     } catch (err) {
-      setDonateError(
-        err instanceof Error ? err.message : "Could not confirm donation.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Could not confirm donation.";
+      setDonateError(message);
+      toast.error("Could not confirm donation", { description: message });
     } finally {
       setDonating(false);
     }

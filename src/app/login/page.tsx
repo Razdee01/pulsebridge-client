@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { syncUserProfile } from "@/lib/sync-user";
 
@@ -51,15 +52,22 @@ export default function LoginPage() {
       });
 
       if (authError) {
-        setError(authError.message || "Invalid email or password.");
+        const message = authError.message || "Invalid email or password.";
+        setError(message);
+        toast.error("Sign in failed", { description: message });
         return;
       }
 
       await syncUserProfile();
+      toast.success("Signed in", {
+        description: "Welcome back to PulseBridge.",
+      });
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Could not sign in right now. Please try again.");
+      const message = "Could not sign in right now. Please try again.";
+      setError(message);
+      toast.error("Sign in failed", { description: message });
     } finally {
       setSubmitting(false);
     }
@@ -76,11 +84,15 @@ export default function LoginPage() {
       });
 
       if (authError) {
-        setError(authError.message || "Google sign-in failed.");
+        const message = authError.message || "Google sign-in failed.";
+        setError(message);
+        toast.error("Google sign-in failed", { description: message });
         setGoogleLoading(false);
       }
     } catch {
-      setError("Could not start Google sign-in.");
+      const message = "Could not start Google sign-in.";
+      setError(message);
+      toast.error("Google sign-in failed", { description: message });
       setGoogleLoading(false);
     }
   }

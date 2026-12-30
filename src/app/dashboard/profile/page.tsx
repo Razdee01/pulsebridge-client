@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { authClient, useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
@@ -143,13 +144,18 @@ export default function ProfilePage() {
 
     const name = form.name.trim();
     if (!name) {
-      setError("Name is required.");
+      const message = "Name is required.";
+      setError(message);
+      toast.error("Profile not saved", { description: message });
       return;
     }
 
     const bloodGroup = form.bloodGroup.trim();
     if (bloodGroup && !BLOOD_GROUPS.includes(bloodGroup as BloodGroup)) {
-      setError("Blood group must be one of A+, A-, B+, B-, AB+, AB-, O+, O-.");
+      const message =
+        "Blood group must be one of A+, A-, B+, B-, AB+, AB-, O+, O-.";
+      setError(message);
+      toast.error("Profile not saved", { description: message });
       return;
     }
 
@@ -199,20 +205,26 @@ export default function ProfilePage() {
       });
 
       if (authError) {
-        setError(
+        const message =
           authError.message ||
-            "Profile saved, but your sign-in session could not be updated. Please try again.",
-        );
+          "Profile saved, but your sign-in session could not be updated. Please try again.";
+        setError(message);
+        toast.error("Profile partially saved", { description: message });
         return;
       }
 
       await refetchSession();
       setEditing(false);
-      setSuccess("Profile updated successfully.");
+      const message = "Profile updated successfully.";
+      setSuccess(message);
+      toast.success("Profile updated", {
+        description: "Your donor details have been saved.",
+      });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not save your profile.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Could not save your profile.";
+      setError(message);
+      toast.error("Could not save profile", { description: message });
     } finally {
       setSaving(false);
     }

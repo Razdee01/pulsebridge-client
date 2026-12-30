@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogOut, Menu } from "lucide-react";
+import { toast } from "sonner";
 import { authClient, useSession } from "@/lib/auth-client";
 import { clearJwtToken, fetchWithJwt } from "@/lib/jwt";
 import { FUNDING_ROUTE } from "@/lib/routes";
@@ -227,9 +228,23 @@ export default function DashboardLayout({
       setSigningOut(true);
       setOpen(false);
       clearJwtToken();
-      await authClient.signOut();
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error("Sign out issue", {
+          description:
+            error.message || "We could not close your server session.",
+        });
+      } else {
+        toast.success("Signed out", {
+          description: "You have been securely signed out.",
+        });
+      }
       router.push("/login");
       router.refresh();
+    } catch {
+      toast.error("Sign out failed", {
+        description: "Please try signing out again.",
+      });
     } finally {
       setSigningOut(false);
     }

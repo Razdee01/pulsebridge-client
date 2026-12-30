@@ -118,18 +118,22 @@ export function BloodDonationChatbot() {
       .map((item) => ({ role: item.role, content: item.content }));
 
     try {
-      const res = await fetchWithJwt(`${API_URL}/api/chatbot`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
-          message: trimmed,
-          history,
-          context: {
-            route: pathname || "/",
-          },
-        }),
-      });
+      const res = await fetchWithJwt(
+        `${API_URL}/api/chatbot`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            message: trimmed,
+            history,
+            context: {
+              route: pathname || "/",
+            },
+          }),
+        },
+        { silentAuth: true },
+      );
 
       const json = (await res.json().catch(() => null)) as
         | {

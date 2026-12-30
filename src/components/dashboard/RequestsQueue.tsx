@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
@@ -311,7 +312,16 @@ export default function RequestsQueue({
           item._id === id ? { ...item, status: savedStatus } : item,
         ),
       );
+      toast.success("Request status updated", {
+        description: `Marked ${requestDisplayName(currentRequest)} as ${
+          savedStatus === "inprogress" ? "in progress" : savedStatus
+        }.`,
+      });
     } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Status update failed. Please try again.";
       setRequests((prev) =>
         prev.map((item) =>
           item._id === id
@@ -319,11 +329,10 @@ export default function RequestsQueue({
             : item,
         ),
       );
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Status update failed. Please try again.",
-      );
+      setError(message);
+      toast.error("Could not update request status", {
+        description: message,
+      });
     } finally {
       setUpdatingRows((prev) => {
         const next = { ...prev };
@@ -368,12 +377,14 @@ export default function RequestsQueue({
       } else {
         setReloadKey((prev) => prev + 1);
       }
+      toast.success("Request deleted", {
+        description: `Removed the request for ${requestDisplayName(req)}.`,
+      });
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Delete failed. Please try again.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Delete failed. Please try again.";
+      setError(message);
+      toast.error("Could not delete request", { description: message });
     } finally {
       setDeletingId(null);
     }

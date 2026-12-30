@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -78,12 +79,17 @@ export default function CreateDonationRequestPage() {
       !donationTime ||
       !message.trim()
     ) {
-      setError("Please fill in all required fields.");
+      const validationMessage = "Please fill in all required fields.";
+      setError(validationMessage);
+      toast.error("Request not created", { description: validationMessage });
       return;
     }
 
     if (message.trim().length < 5) {
-      setError("Request message must be at least 5 characters.");
+      const validationMessage =
+        "Request message must be at least 5 characters.";
+      setError(validationMessage);
+      toast.error("Request not created", { description: validationMessage });
       return;
     }
 
@@ -123,12 +129,16 @@ export default function CreateDonationRequestPage() {
         );
       }
 
+      toast.success("Donation request created", {
+        description: "Your request is now visible to donors.",
+      });
       router.push("/dashboard/my-donation-requests");
       router.refresh();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not create request.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Could not create request.";
+      setError(message);
+      toast.error("Could not create request", { description: message });
     } finally {
       setSubmitting(false);
     }

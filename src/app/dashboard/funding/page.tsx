@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
 import { FUNDING_CURRENCY } from "@/lib/routes";
@@ -116,9 +117,14 @@ export default function FundingPage() {
         }
 
         if (active) {
+          const message =
+            "Payment confirmed. Thank you for supporting PulseBridge!";
           setNotice({
             type: "success",
-            message: "Payment confirmed. Thank you for supporting PulseBridge!",
+            message,
+          });
+          toast.success("Payment confirmed", {
+            description: "Thank you for supporting PulseBridge!",
           });
           setPage(1);
           setReloadKey((key) => key + 1);
@@ -126,11 +132,14 @@ export default function FundingPage() {
         }
       } catch (err) {
         if (active) {
-          setError(
+          const message =
             err instanceof Error
               ? err.message
-              : "Could not confirm your funding payment.",
-          );
+              : "Could not confirm your funding payment.";
+          setError(message);
+          toast.error("Funding confirmation failed", {
+            description: message,
+          });
         }
       } finally {
         if (active) setConfirming(false);
@@ -143,6 +152,9 @@ export default function FundingPage() {
         setNotice({
           type: "info",
           message: "Funding checkout was canceled. No charge was made.",
+        });
+        toast.info("Funding checkout canceled", {
+          description: "No charge was made.",
         });
         window.history.replaceState({}, "", window.location.pathname);
         return;
@@ -252,7 +264,9 @@ export default function FundingPage() {
 
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setCheckoutError("Enter a valid amount greater than 0.");
+      const message = "Enter a valid amount greater than 0.";
+      setCheckoutError(message);
+      toast.error("Invalid funding amount", { description: message });
       return;
     }
 
@@ -289,9 +303,10 @@ export default function FundingPage() {
 
       window.location.assign(checkoutUrl);
     } catch (err) {
-      setCheckoutError(
-        err instanceof Error ? err.message : "Could not start Stripe checkout.",
-      );
+      const message =
+        err instanceof Error ? err.message : "Could not start Stripe checkout.";
+      setCheckoutError(message);
+      toast.error("Could not start checkout", { description: message });
     } finally {
       setCheckingOut(false);
     }

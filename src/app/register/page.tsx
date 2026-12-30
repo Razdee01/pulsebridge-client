@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { syncUserProfile } from "@/lib/sync-user";
 import type { BloodGroup } from "@/types/donation";
@@ -71,7 +72,9 @@ export default function RegisterPage() {
       });
 
       if (authError) {
-        setError(authError.message || "Could not create your account.");
+        const message = authError.message || "Could not create your account.";
+        setError(message);
+        toast.error("Registration failed", { description: message });
         return;
       }
 
@@ -83,10 +86,15 @@ export default function RegisterPage() {
         phone: phone.trim(),
       });
 
+      toast.success("Account created", {
+        description: "Welcome to PulseBridge.",
+      });
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Registration failed. Please try again.");
+      const message = "Registration failed. Please try again.";
+      setError(message);
+      toast.error("Registration failed", { description: message });
     } finally {
       setSubmitting(false);
     }
@@ -103,11 +111,15 @@ export default function RegisterPage() {
       });
 
       if (authError) {
-        setError(authError.message || "Google sign-up failed.");
+        const message = authError.message || "Google sign-up failed.";
+        setError(message);
+        toast.error("Google sign-up failed", { description: message });
         setGoogleLoading(false);
       }
     } catch {
-      setError("Could not start Google sign-up.");
+      const message = "Could not start Google sign-up.";
+      setError(message);
+      toast.error("Google sign-up failed", { description: message });
       setGoogleLoading(false);
     }
   }

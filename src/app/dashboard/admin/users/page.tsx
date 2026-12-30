@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
 import { Badge } from "@/components/ui/badge";
@@ -208,13 +209,16 @@ export default function AdminUsersPage() {
           item._id === user._id ? { ...item, ...updated } : item,
         ),
       );
-      setNotice(`${user.name}'s role was updated to ${nextRole}.`);
+      const message = `${user.name}'s role was updated to ${nextRole}.`;
+      setNotice(message);
+      toast.success("User role updated", { description: message });
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Could not update user role. Please try again.",
-      );
+          : "Could not update user role. Please try again.";
+      setError(message);
+      toast.error("Could not update role", { description: message });
     } finally {
       setBusy((prev) => {
         const next = { ...prev };
@@ -261,15 +265,19 @@ export default function AdminUsersPage() {
           item._id === user._id ? { ...item, ...updated } : item,
         ),
       );
-      setNotice(
-        `${user.name} was marked ${nextStatus === "active" ? "active" : "blocked"}.`,
+      const message = `${user.name} was marked ${nextStatus === "active" ? "active" : "blocked"}.`;
+      setNotice(message);
+      toast.success(
+        nextStatus === "active" ? "User activated" : "User blocked",
+        { description: message },
       );
     } catch (err) {
-      setError(
+      const message =
         err instanceof Error
           ? err.message
-          : "Could not update user status. Please try again.",
-      );
+          : "Could not update user status. Please try again.";
+      setError(message);
+      toast.error("Could not update status", { description: message });
     } finally {
       setBusy((prev) => {
         const next = { ...prev };

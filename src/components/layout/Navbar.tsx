@@ -7,6 +7,7 @@ import { FUNDING_ROUTE } from "@/lib/routes";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 
 const NAV_LINKS = [
   { href: "/requests", label: "Requests" },
@@ -30,9 +31,23 @@ export function Navbar() {
       setSigningOut(true);
       setMenuOpen(false);
       clearJwtToken();
-      await authClient.signOut();
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error("Sign out issue", {
+          description:
+            error.message || "We could not close your server session.",
+        });
+      } else {
+        toast.success("Signed out", {
+          description: "You have been securely signed out.",
+        });
+      }
       router.push("/login");
       router.refresh();
+    } catch {
+      toast.error("Sign out failed", {
+        description: "Please try signing out again.",
+      });
     } finally {
       setSigningOut(false);
     }

@@ -1,11 +1,25 @@
+import { toast } from "sonner";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const EXPIRY_SAFETY_WINDOW_MS = 5_000;
 const FALLBACK_CACHE_MS = 60_000;
+const AUTH_TOAST_THROTTLE_MS = 4_000;
 
 let cachedToken: string | null = null;
 let cachedTokenExpiresAt = 0;
 let tokenRequest: Promise<string | null> | null = null;
+let lastAuthFailureToastAt = 0;
+
+function notifyAuthFailure(description: string): void {
+  const now = Date.now();
+  if (now - lastAuthFailureToastAt < AUTH_TOAST_THROTTLE_MS) return;
+  lastAuthFailureToastAt = now;
+  toast.error("Session token refresh failed", {
+    id: "jwt-refresh-failure",
+    description,
+  });
+}
 
 function decodeTokenExpiry(token: string): number {
   try {
@@ -113,11 +127,20 @@ async function sendWithToken(
   });
 }
 
+export interface FetchWithJwtOptions {
+  /**
+   * Keep auth failures quiet. Used by public widgets (e.g. the chatbot) that
+   * intentionally allow guests to call the endpoint without a JWT.
+   */
+  silentAuth?: boolean;
+}
+
 // Fetch wrapper for private APIs. Attaches the cached JWT, and on a 401
 // clears it, mints a fresh token once, and retries the request once.
 export async function fetchWithJwt(
   input: RequestInfo | URL,
   init: RequestInit = {},
+  options: FetchWithJwtOptions = {},
 ): Promise<Response> {
   const token = await getJwtToken();
   let response = await sendWithToken(input, init, token);
@@ -127,6 +150,15 @@ export async function fetchWithJwt(
     const refreshedToken = await getJwtToken({ forceRefresh: true });
     if (refreshedToken) {
       response = await sendWithToken(input, init, refreshedToken);
+      if (response.status === 401 && !options.silentAuth) {
+        notifyAuthFailure(
+          "Your session could not be verified. Please sign in again.",
+        );
+      }
+    } else if (!options.silentAuth) {
+      notifyAuthFailure(
+        "Your session could not be refreshed. Please sign in again.",
+      );
     }
   }
 
