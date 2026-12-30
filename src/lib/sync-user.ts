@@ -9,6 +9,8 @@ export interface SyncUserPayload {
   district?: string;
   upazila?: string;
   phone?: string;
+  avatar?: string;
+  image?: string;
 }
 
 export async function syncUserProfile(

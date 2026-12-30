@@ -3,6 +3,7 @@
 import { authClient, useSession } from "@/lib/auth-client";
 import { clearJwtToken } from "@/lib/jwt";
 import { FUNDING_ROUTE } from "@/lib/routes";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -88,9 +89,17 @@ export function Navbar() {
             <div className="h-9 w-24 animate-pulse rounded-lg bg-slate-100" />
           ) : session?.user ? (
             <>
-              <span className="hidden text-xs font-medium text-slate-600 lg:inline">
-                {session.user.name || session.user.email}
-              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <UserAvatar
+                  name={session.user.name}
+                  email={session.user.email}
+                  image={session.user.image}
+                  size="sm"
+                />
+                <span className="hidden max-w-36 truncate text-sm font-medium text-slate-700 sm:inline">
+                  {session.user.name || session.user.email}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={handleSignOut}

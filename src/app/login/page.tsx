@@ -7,29 +7,6 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { syncUserProfile } from "@/lib/sync-user";
 
-function GoogleIcon() {
-  return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-9.37Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.06 1.16-3.12 0-5.77-2.11-6.72-4.96H1.27v3.1A11.99 11.99 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.28v-3.1H1.27A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4.01-3.1Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.27 6.62l4.01 3.1c.95-2.85 3.6-4.97 6.72-4.97Z"
-      />
-    </svg>
-  );
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -37,7 +14,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
 
   async function handleEmailLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,30 +46,6 @@ export default function LoginPage() {
       toast.error("Sign in failed", { description: message });
     } finally {
       setSubmitting(false);
-    }
-  }
-
-  async function handleGoogleLogin() {
-    setError(null);
-    setGoogleLoading(true);
-
-    try {
-      const { error: authError } = await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/dashboard",
-      });
-
-      if (authError) {
-        const message = authError.message || "Google sign-in failed.";
-        setError(message);
-        toast.error("Google sign-in failed", { description: message });
-        setGoogleLoading(false);
-      }
-    } catch {
-      const message = "Could not start Google sign-in.";
-      setError(message);
-      toast.error("Google sign-in failed", { description: message });
-      setGoogleLoading(false);
     }
   }
 
@@ -156,27 +108,7 @@ export default function LoginPage() {
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={submitting || googleLoading}
-                className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
-              >
-                <GoogleIcon />
-                {googleLoading
-                  ? "Redirecting to Google..."
-                  : "Continue with Google"}
-              </button>
-
-              <div className="my-6 flex items-center gap-3">
-                <div className="h-px flex-1 bg-slate-200" />
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  or email
-                </span>
-                <div className="h-px flex-1 bg-slate-200" />
-              </div>
-
-              <form onSubmit={handleEmailLogin} className="space-y-4">
+              <form onSubmit={handleEmailLogin} className="mt-6 space-y-4">
                 <div>
                   <label
                     htmlFor="email"
@@ -226,7 +158,7 @@ export default function LoginPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting || googleLoading}
+                  disabled={submitting}
                   className="mt-2 w-full rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
                 >
                   {submitting ? "Signing in..." : "Sign in to PulseBridge"}

@@ -16,6 +16,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { buttonVariants } from "@/components/ui/button";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -113,24 +114,22 @@ function SidebarLinks({
 function SidebarUserPanel({
   name,
   email,
+  image,
   role,
   signingOut,
   onSignOut,
 }: {
   name: string;
   email: string;
+  image?: string | null;
   role: DashboardRole;
   signingOut: boolean;
   onSignOut: () => void;
 }) {
-  const initial = (name || email || "U").trim().charAt(0).toUpperCase();
-
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-600 text-sm font-bold text-white">
-          {initial}
-        </span>
+        <UserAvatar name={name} email={email} image={image} size="md" />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-slate-900">
             {name || "User"}
@@ -260,6 +259,7 @@ export default function DashboardLayout({
 
   const userName = session?.user?.name || "";
   const userEmail = session?.user?.email || "";
+  const userImage = session?.user?.image || null;
 
   return (
     <div className="min-h-screen w-full bg-[#f8fafc] text-slate-900">
@@ -282,6 +282,7 @@ export default function DashboardLayout({
           <SidebarUserPanel
             name={userName}
             email={userEmail}
+            image={userImage}
             role={role}
             signingOut={signingOut}
             onSignOut={handleSignOut}
@@ -319,6 +320,7 @@ export default function DashboardLayout({
                   <SidebarUserPanel
                     name={userName}
                     email={userEmail}
+                    image={userImage}
                     role={role}
                     signingOut={signingOut}
                     onSignOut={handleSignOut}
