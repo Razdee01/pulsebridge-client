@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -40,12 +41,32 @@ function decodeTokenExpiry(token: string): number {
   return Date.now() + FALLBACK_CACHE_MS;
 }
 
+async function getBetterAuthSessionToken(): Promise<string | null> {
+  try {
+    const { data } = await authClient.getSession();
+    const token = data?.session?.token;
+    return typeof token === "string" && token.trim() ? token.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function requestJwtToken(): Promise<string | null> {
   try {
+    // The client and API run on separate origins in production, so the
+    // Better Auth cookie is not sent to the API. Retrieve the same-origin
+    // session token and forward it explicitly as a Bearer token.
+    const sessionToken = await getBetterAuthSessionToken();
+    const headers = new Headers();
+    if (sessionToken) {
+      headers.set("Authorization", `Bearer ${sessionToken}`);
+    }
+
     const res = await fetch(`${API_URL}/api/auth/jwt`, {
       method: "POST",
       credentials: "include",
       cache: "no-store",
+      headers,
     });
 
     if (!res.ok) {
