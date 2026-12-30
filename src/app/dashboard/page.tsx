@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Droplet, Users, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FUNDING_CURRENCY } from "@/lib/routes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -37,12 +39,22 @@ interface DonationRequestItem {
   donationDate?: string;
   donationTime?: string;
   status: RequestStatus;
+  donorName?: string | null;
+  donorEmail?: string | null;
+}
+
+interface StatusCounts {
+  pending: number;
+  inprogress: number;
+  done: number;
+  canceled: number;
 }
 
 interface DashboardStats {
   totalDonors: number;
   totalFunding: number;
   totalRequests: number;
+  statusCounts: StatusCounts;
 }
 
 const STATUS_ALIASES: Record<string, RequestStatus> = {
@@ -102,6 +114,11 @@ export default function DashboardHomePage() {
   const [requests, setRequests] = useState<DonationRequestItem[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DonationRequestItem | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -243,6 +260,12 @@ export default function DashboardHomePage() {
             totalDonors: Number(data?.totalDonors ?? 0),
             totalFunding: Number(data?.totalFunding ?? 0),
             totalRequests: Number(data?.totalRequests ?? 0),
+            statusCounts: {
+              pending: Number(data?.statusCounts?.pending ?? 0),
+              inprogress: Number(data?.statusCounts?.inprogress ?? 0),
+              done: Number(data?.statusCounts?.done ?? 0),
+              canceled: Number(data?.statusCounts?.canceled ?? 0),
+            },
           });
         }
       } catch (err) {
@@ -268,14 +291,100 @@ export default function DashboardHomePage() {
     };
   }, [role, router]);
 
+  async function handleStatusUpdate(id: string, nextStatus: RequestStatus) {
+    setUpdatingId(id);
+    setError(null);
+    try {
+      const res = await fetchWithJwt(`${API_URL}/api/requests/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (res.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.message || `Failed to update request (${res.status})`);
+      }
+      setRequests((prev) =>
+        prev.map((item) =>
+          item._id === id ? { ...item, status: nextStatus } : item,
+        ),
+      );
+      toast.success("Request status updated", {
+        description: `Marked ${nextStatus === "inprogress" ? "in progress" : nextStatus}.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not update request status.";
+      setError(message);
+      toast.error("Could not update request", { description: message });
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleDeleteRequest() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const res = await fetchWithJwt(
+        `${API_URL}/api/requests/${deleteTarget._id}`,
+        { method: "DELETE" },
+      );
+      if (res.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.message || `Failed to delete request (${res.status})`);
+      }
+      setRequests((prev) =>
+        prev.filter((item) => item._id !== deleteTarget._id),
+      );
+      toast.success("Request deleted", {
+        description: "The blood donation request was removed.",
+      });
+      setDeleteTarget(null);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not delete request.";
+      setError(message);
+      toast.error("Could not delete request", { description: message });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const isPrivileged = role === "volunteer" || role === "admin";
+  const chartRows = stats
+    ? [
+        { label: "Pending", value: stats.statusCounts.pending, color: "bg-rose-500" },
+        {
+          label: "In Progress",
+          value: stats.statusCounts.inprogress,
+          color: "bg-amber-500",
+        },
+        { label: "Done", value: stats.statusCounts.done, color: "bg-emerald-500" },
+        {
+          label: "Canceled",
+          value: stats.statusCounts.canceled,
+          color: "bg-slate-400",
+        },
+      ]
+    : [];
+  const chartMax = Math.max(1, ...chartRows.map((row) => row.value));
   const userName = session?.user?.name || "User";
   const welcomeDescription = isPrivileged
     ? "Monitor the blood donation network and keep every request moving."
     : "Manage your recent blood donation requests from here.";
   const queueHref =
     role === "admin"
-      ? "/dashboard/admin/requests"
+      ? "/dashboard/all-blood-donation-request"
       : role === "volunteer"
         ? "/dashboard/all-blood-donation-request"
         : "/dashboard/my-donation-requests";
@@ -409,21 +518,62 @@ export default function DashboardHomePage() {
               </div>
             )
           )}
+          {!statsLoading && stats && (
+            <Card className="border-slate-200 shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-lg font-semibold text-slate-950">
+                  Request Status Overview
+                </CardTitle>
+                <p className="text-sm text-slate-600">
+                  Live distribution of all blood donation requests by status.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <div
+                  className="space-y-3"
+                  role="img"
+                  aria-label="Bar chart of blood donation requests by status"
+                >
+                  {chartRows.map((row) => (
+                    <div key={row.label} className="flex items-center gap-3">
+                      <span className="w-24 shrink-0 text-xs font-medium text-slate-600">
+                        {row.label}
+                      </span>
+                      <div className="h-6 flex-1 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className={`h-full rounded-full ${row.color}`}
+                          style={{
+                            width: `${Math.max(
+                              row.value > 0 ? 6 : 0,
+                              Math.round((row.value / chartMax) * 100),
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="w-10 shrink-0 text-right text-xs font-semibold text-slate-800">
+                        {row.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
 
-      {!roleLoading && role && (
+      {!roleLoading && role && (isPrivileged || requestsLoading || requests.length > 0) && (
         <Card className="border-slate-200 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div>
               <CardTitle className="text-lg font-semibold text-slate-950">
                 Recent Donation Requests
               </CardTitle>
-              {isPrivileged && (
-                <p className="mt-1 text-sm text-slate-600">
-                  The 3 most recently created requests.
-                </p>
-              )}
+              <p className="mt-1 text-sm text-slate-600">
+                {isPrivileged
+                  ? "The 3 most recently created requests."
+                  : "Your 3 most recent blood donation requests."}
+              </p>
             </div>
             <Link
               href={queueHref}
@@ -438,24 +588,6 @@ export default function DashboardHomePage() {
               <div className="h-32 animate-pulse rounded-lg bg-slate-100" />
             )}
 
-            {!requestsLoading && !error && requests.length === 0 && (
-              <div className="py-8 text-center">
-                <p className="text-sm text-slate-600">
-                  No donation requests yet.
-                </p>
-                <Link
-                  href="/dashboard/create-donation-request"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                    className: "mt-3",
-                  })}
-                >
-                  Create your first request
-                </Link>
-              </div>
-            )}
-
             {!requestsLoading && requests.length > 0 && (
               <div className="overflow-x-auto">
                 <Table>
@@ -466,6 +598,7 @@ export default function DashboardHomePage() {
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Blood Group</TableHead>
                       <TableHead>Status</TableHead>
+                      {!isPrivileged && <TableHead>Donor Info</TableHead>}
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -506,16 +639,91 @@ export default function DashboardHomePage() {
                             {statusLabel(req.status)}
                           </Badge>
                         </TableCell>
+                        {!isPrivileged && (
+                          <TableCell className="text-slate-600">
+                            {req.status === "inprogress" ? (
+                              req.donorName || req.donorEmail ? (
+                                <>
+                                  <span className="block text-slate-900">
+                                    {req.donorName || "Assigned donor"}
+                                  </span>
+                                  {req.donorEmail && (
+                                    <span className="block text-xs text-slate-500">
+                                      {req.donorEmail}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-xs text-slate-400">
+                                  Not assigned
+                                </span>
+                              )
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </TableCell>
+                        )}
                         <TableCell className="text-right">
-                          <Link
-                            href={`/requests/${req._id}`}
-                            className={buttonVariants({
-                              variant: "ghost",
-                              size: "sm",
-                            })}
-                          >
-                            View
-                          </Link>
+                          <div className="flex flex-wrap items-center justify-end gap-1">
+                            {!isPrivileged && req.status === "inprogress" && (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-7 bg-emerald-600 px-2 text-xs hover:bg-emerald-700"
+                                  disabled={updatingId === req._id}
+                                  onClick={() =>
+                                    handleStatusUpdate(req._id, "done")
+                                  }
+                                >
+                                  Done
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 px-2 text-xs"
+                                  disabled={updatingId === req._id}
+                                  onClick={() =>
+                                    handleStatusUpdate(req._id, "canceled")
+                                  }
+                                >
+                                  Cancel
+                                </Button>
+                              </>
+                            )}
+                            <Link
+                              href={`/requests/${req._id}`}
+                              className={buttonVariants({
+                                variant: "ghost",
+                                size: "sm",
+                              })}
+                            >
+                              View
+                            </Link>
+                            {!isPrivileged && (
+                              <>
+                                <Link
+                                  href={`/dashboard/edit-request/${req._id}`}
+                                  className={buttonVariants({
+                                    variant: "outline",
+                                    size: "sm",
+                                  })}
+                                >
+                                  Edit
+                                </Link>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                                  onClick={() => setDeleteTarget(req)}
+                                >
+                                  Delete
+                                </Button>
+                              </>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -526,6 +734,22 @@ export default function DashboardHomePage() {
           </CardContent>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete donation request?"
+        description={`This will permanently remove the request for ${
+          deleteTarget?.recipientName ||
+          deleteTarget?.patientName ||
+          "this recipient"
+        }. This action cannot be undone.`}
+        confirmLabel="Delete request"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={handleDeleteRequest}
+      />
     </div>
   );
 }

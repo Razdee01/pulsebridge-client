@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
 import { fetchWithJwt } from "@/lib/jwt";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +35,8 @@ interface DonationRequestItem {
   donationDate?: string;
   donationTime?: string;
   status: RequestStatus;
+  donorName?: string | null;
+  donorEmail?: string | null;
 }
 
 const STATUS_OPTIONS: Array<{ label: string; value: "all" | RequestStatus }> = [
@@ -69,6 +73,12 @@ export default function MyDonationRequestsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DonationRequestItem | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -141,11 +151,82 @@ export default function MyDonationRequestsPage() {
     return () => {
       active = false;
     };
-  }, [isLoggedIn, sessionLoading, router, page, statusFilter]);
+  }, [isLoggedIn, sessionLoading, router, page, statusFilter, reloadKey]);
 
   function handleFilterChange(value: "all" | RequestStatus) {
     setStatusFilter(value);
     setPage(1);
+  }
+
+  async function handleStatusUpdate(id: string, nextStatus: RequestStatus) {
+    setUpdatingId(id);
+    setError(null);
+    try {
+      const res = await fetchWithJwt(`${API_URL}/api/requests/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (res.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.message || `Failed to update request (${res.status})`);
+      }
+      setRequests((prev) =>
+        prev.map((item) =>
+          item._id === id ? { ...item, status: nextStatus } : item,
+        ),
+      );
+      toast.success("Request status updated", {
+        description: `Marked ${nextStatus === "inprogress" ? "in progress" : nextStatus}.`,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not update request status.";
+      setError(message);
+      toast.error("Could not update request", { description: message });
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleDeleteRequest() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const res = await fetchWithJwt(
+        `${API_URL}/api/requests/${deleteTarget._id}`,
+        { method: "DELETE" },
+      );
+      if (res.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.message || `Failed to delete request (${res.status})`);
+      }
+      toast.success("Request deleted", {
+        description: "The blood donation request was removed.",
+      });
+      setDeleteTarget(null);
+      if (requests.length === 1 && page > 1) {
+        setPage((p) => p - 1);
+      } else {
+        setReloadKey((k) => k + 1);
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not delete request.";
+      setError(message);
+      toast.error("Could not delete request", { description: message });
+    } finally {
+      setDeleting(false);
+    }
   }
 
   if (sessionLoading || !isLoggedIn) {
@@ -249,6 +330,7 @@ export default function MyDonationRequestsPage() {
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Blood Group</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Donor Info</TableHead>
                       <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -285,16 +367,85 @@ export default function MyDonationRequestsPage() {
                               {req.status}
                             </Badge>
                           </TableCell>
+                          <TableCell className="text-slate-600">
+                            {req.status === "inprogress" ? (
+                              req.donorName || req.donorEmail ? (
+                                <>
+                                  <span className="block text-slate-900">
+                                    {req.donorName || "Assigned donor"}
+                                  </span>
+                                  {req.donorEmail && (
+                                    <span className="block text-xs text-slate-500">
+                                      {req.donorEmail}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-xs text-slate-400">
+                                  Not assigned
+                                </span>
+                              )
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </TableCell>
                           <TableCell className="text-right">
-                            <Link
-                              href={`/requests/${req._id}`}
-                              className={buttonVariants({
-                                variant: "ghost",
-                                size: "sm",
-                              })}
-                            >
-                              View
-                            </Link>
+                            <div className="flex flex-wrap items-center justify-end gap-1">
+                              {req.status === "inprogress" && (
+                                <>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    className="h-7 bg-emerald-600 px-2 text-xs hover:bg-emerald-700"
+                                    disabled={updatingId === req._id}
+                                    onClick={() =>
+                                      handleStatusUpdate(req._id, "done")
+                                    }
+                                  >
+                                    Done
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2 text-xs"
+                                    disabled={updatingId === req._id}
+                                    onClick={() =>
+                                      handleStatusUpdate(req._id, "canceled")
+                                    }
+                                  >
+                                    Cancel
+                                  </Button>
+                                </>
+                              )}
+                              <Link
+                                href={`/requests/${req._id}`}
+                                className={buttonVariants({
+                                  variant: "ghost",
+                                  size: "sm",
+                                })}
+                              >
+                                View
+                              </Link>
+                              <Link
+                                href={`/dashboard/edit-request/${req._id}`}
+                                className={buttonVariants({
+                                  variant: "outline",
+                                  size: "sm",
+                                })}
+                              >
+                                Edit
+                              </Link>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                                onClick={() => setDeleteTarget(req)}
+                              >
+                                Delete
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       );
@@ -333,6 +484,22 @@ export default function MyDonationRequestsPage() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete donation request?"
+        description={`This will permanently remove the request for ${
+          deleteTarget?.recipientName ||
+          deleteTarget?.patientName ||
+          "this recipient"
+        }. This action cannot be undone.`}
+        confirmLabel="Delete request"
+        busy={deleting}
+        onCancel={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+        onConfirm={handleDeleteRequest}
+      />
     </div>
   );
 }
