@@ -120,7 +120,6 @@ interface RequestsQueueProps {
 
 export default function RequestsQueue({
   requireAdmin = false,
-  showDelete = false,
   title = "All Blood Donation Requests",
   description,
 }: RequestsQueueProps) {
@@ -402,11 +401,12 @@ export default function RequestsQueue({
 
   const eyebrow =
     role === "admin" ? "Admin Dashboard" : "Volunteer Dashboard";
+  const canManageRequests = role === "admin";
   const resolvedDescription =
     description ??
     (role === "volunteer"
       ? "Review every request in the queue and update donation statuses. Editing and deleting requests is restricted for volunteers."
-      : "Review every request in the queue and update donation statuses.");
+      : "Review every request in the queue, update donation statuses, and edit or delete requests.");
 
   return (
     <div className="space-y-6">
@@ -479,7 +479,7 @@ export default function RequestsQueue({
                       <TableHead>Donor Info</TableHead>
                       <TableHead>Update Status</TableHead>
                       <TableHead className="text-right">
-                        {showDelete ? "Details / Delete" : "Details"}
+                        {canManageRequests ? "Details / Edit / Delete" : "Details"}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -606,19 +606,30 @@ export default function RequestsQueue({
                               >
                                 View
                               </Link>
-                              {showDelete && (
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  className="border-rose-200 text-rose-700 hover:bg-rose-50"
-                                  disabled={rowBusy}
-                                  onClick={() => handleDelete(req)}
-                                >
-                                  {deletingId === req._id
-                                    ? "Deleting..."
-                                    : "Delete"}
-                                </Button>
+                              {canManageRequests && (
+                                <>
+                                  <Link
+                                    href={`/dashboard/edit-request/${req._id}`}
+                                    className={buttonVariants({
+                                      variant: "outline",
+                                      size: "sm",
+                                    })}
+                                  >
+                                    Edit
+                                  </Link>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                                    disabled={rowBusy}
+                                    onClick={() => handleDelete(req)}
+                                  >
+                                    {deletingId === req._id
+                                      ? "Deleting..."
+                                      : "Delete"}
+                                  </Button>
+                                </>
                               )}
                             </div>
                           </TableCell>
